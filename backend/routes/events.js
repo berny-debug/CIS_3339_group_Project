@@ -154,57 +154,103 @@ router.put("/update/:id", authMiddleWare, (req, res, next) => {
 });
 
 // API endpoint to PUT -> add attendee to event
-router.put("/register", authMiddleWare, (req, res, next) => {
-  events.find(
-    { _id: req.query.event, attendees: req.query.client, org: org },
-    (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        // only add attendee if not yet signed up
-        if (!data.length) {
-          events.findByIdAndUpdate(
-            req.query.event,
-            { $push: { attendees: req.query.client } },
-            (error, data) => {
-              if (error) {
-                return next(error);
-              } else {
-                res.status(200).send("Client added to event");
-              }
-            }
-          );
-        } else {
-          res.status(400).send("Client already added to event");
-        }
-      }
+router.put("/register", authMiddleWare, async (req, res, next) => {
+  try {
+    const { event: eventId, client: clientId } = req.query;
+    const orgId = req.user.orgId;
+
+    if (!eventId || !clientId || !orgId) {
+      return res.status(400).json({
+        message: "Missing event, client, or organization ID"
+      });
     }
-  );
+
+    // Verify that the event belongs to the authenticated user's organization
+    const event = await events.findOne({ _id: eventId, org: orgId });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    // Verify that the client belongs to the authenticated user's organization
+    const client = await clients.findOne({ _id: clientId, orgs: orgId });
+
+    if (!client) {
+      return res.status(404).json({ message: "Client not found" });
+    }
+
+    // Check whether the client is already registered
+    if (event.attendees.some((attendee) => attendee.toString() === clientId)) {
+      return res.status(200).json({ message: "Already registered" });
+    }
+
+    // Atomically add the attendee without creating duplicates
+    const updatedEvent = await events.findOneAndUpdate(
+      { _id: eventId, org: orgId, attendees: { $ne: clientId } },
+      { $addToSet: { attendees: clientId } },
+      { new: true }
+    );
+
+    if (!updatedEvent) {
+      return res.status(200).json({ message: "Already registered" });
+    }
+
+    return res.status(200).json(updatedEvent);
+  } catch (error) {
+    next(error);
+  }
 });
 
 // API endpoint to PUT -> remove attendee from event
-router.put("/deregister", authMiddleWare, (req, res, next) => {
-  events.findByIdAndUpdate(
-    req.query.event,
-    { $pull: { attendees: req.query.client } },
-    (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        clients.findByIdAndUpdate(
-          req.query.client,
-          { $pull: { events: req.query.event } },
-          (error, data) => {
-            if (error) {
-              return next(error);
-            } else {
-              res.send("Client deregistered with event");
-            }
-          }
-        );
-      }
+router.put("/deregister", authMiddleWare, async (req, res, next) => {
+  try {
+    const { event: eventId, client: clientId } = req.query;
+    const orgId = req.user.orgId;
+
+    if (!eventId || !clientId || !orgId) {
+      return res.status(400).json({
+        message: "Missing event, client, or organization ID"
+      });
     }
-  );
+
+    // Verify that the event belongs to the authenticated user's organization
+    const event = await events.findOne({ _id: eventId, org: orgId });
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    // Verify that the client belongs to the authenticated user's organization
+    const client = await clients.findOne({ _id: clientId, orgs: orgId });
+
+    if (!client) {
+      return res.status(404).json({ message: "Client not found" });
+    }
+
+    // Check whether the client is registered
+    const isRegistered = event.attendees.some(
+      (attendee) => attendee.toString() === clientId
+    );
+
+    if (!isRegistered) {
+      return res.status(200).json({ message: "Not registered" });
+    }
+
+    // Remove the attendee from the event
+    const updatedEvent = await events.findOneAndUpdate(
+      { _id: eventId, org: orgId, attendees: clientId },
+      { $pull: { attendees: clientId } },
+      { new: true }
+    );
+
+    if (!updatedEvent) {
+      return res.status(200).json({ message: "Not registered" });
+    }
+
+    return res.status(200).json(updatedEvent);
+  } catch (error) {
+    next(error);
+  }
 });
 
 // API endpoint to hard DELETE event by ID
