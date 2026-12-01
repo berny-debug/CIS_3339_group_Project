@@ -15,20 +15,25 @@ const org = process.env.ORG_ID;
 router.post('/login', async (req, res) => {
   const { username, password } = req.body;
 
+  if (typeof username !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ message: 'Invalid username or password' });
+  }
+
   try {
     const user = await users.findOne({ username: username, org: org });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid username' });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    if (
+      !user ||
+      !user.org ||
+      !['viewer', 'editor'].includes(user.role) ||
+      !(await bcrypt.compare(password, user.password))
+    ) {
       return res.status(400).json({ message: 'Invalid username or password' });
     }
 
     const payload = {
-      name: user.name,
-      role: user.role
+      name: user.name || user.username,
+      role: user.role,
+      orgId: user.org.toString()
     };
 
     // token expires in 30 days. This is not best security practice but still demonstrates how JWT work
