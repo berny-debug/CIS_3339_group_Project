@@ -11,11 +11,16 @@ require('dotenv').config(); //require the dotenv
 
 // creates a new instance of express application
 const app = express();
+const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+
+if (corsOrigin === '*') {
+  throw new Error('CORS_ORIGIN must be a single origin, not a wildcard');
+}
 
 // add cors header to the server
 app.use(
   cors({
-    origin: '*'
+    origin: corsOrigin
   })
 );
 

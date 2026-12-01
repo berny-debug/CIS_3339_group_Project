@@ -34,18 +34,32 @@ An example document inside the 'users' collection in the DB could look like:
 }
 ```
 
-Setup a .env file with the following variables: MONGO_URL, PORT, ORG_ID and JWT_SECRET
+Setup a .env file with the following variables:
 
     MONGO_URL= that is the Mongo URL connection string
     PORT= e.g.3000
     ORG_ID = that is the orgid
     JWT_SECRET=this can be a randomly generated string. It is used to verify JWT tokens
+    CORS_ORIGIN=http://localhost:5173
 
 ### Compiles and hot-reloads for development
 
 To start up the backend for devlopment run:
 
     npm start
+
+## Authentication and organization access
+
+Log in through `POST /users/login` to receive a bearer token. Include it as
+`Authorization: Bearer <token>` on client, event, and service API requests.
+Reads require a valid token; create, update, delete, register, and deregister
+operations require a token for an editor account.
+
+The server takes the organization ID from the signed token created at login,
+not from a request body or URL. Client queries scope through the `orgs` field;
+event and service queries scope through `org`. CORS allows the single origin
+configured by `CORS_ORIGIN` (defaults to `http://localhost:5173` for local
+development).
 
 ## Postman Documentation
 
