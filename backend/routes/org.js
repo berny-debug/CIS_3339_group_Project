@@ -12,7 +12,7 @@ router.get('/', (req, res, next) => {
     if (error) {
       return next(error);
     } else if (!data) {
-      res.status(400).send('Organization not found');
+      return res.status(404).json({ error: 'Organization not found' });
     } else {
       res.json(data.name);
     }

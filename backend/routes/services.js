@@ -29,7 +29,7 @@ router.get('/id/:id', requireAuth, async (req, res, next) => {
   try {
     const service = await services.findOne(withOrg({ _id: req.params.id }, req));
     if (!service) {
-      return res.status(404).json({ message: 'Service not found' });
+      return res.status(404).json({ error: 'Service not found' });
     }
     return res.json(service);
   } catch (error) {
@@ -47,7 +47,7 @@ router.get('/search', requireAuth, async (req, res, next) => {
       query.description = { $regex: req.query.description || '', $options: 'i' };
       break;
     default:
-      return res.status(400).json({ message: 'Invalid searchBy value' });
+      return res.status(400).json({ error: 'Invalid searchBy value' });
   }
 
   try {
@@ -77,7 +77,7 @@ router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, n
       { new: true, runValidators: true }
     );
     if (!service) {
-      return res.status(404).json({ message: 'Service not found' });
+      return res.status(404).json({ error: 'Service not found' });
     }
     return res.status(200).send('Service updated successfully');
   } catch (error) {
@@ -90,7 +90,7 @@ router.delete('/:id', requireAuth, requireRole('editor'), async (req, res, next)
     const serviceFilter = withOrg({ _id: req.params.id }, req);
     const service = await services.findOne(serviceFilter);
     if (!service) {
-      return res.status(404).json({ message: 'Service not found' });
+      return res.status(404).json({ error: 'Service not found' });
     }
 
     const linkedEvents = await events.find(
@@ -98,7 +98,7 @@ router.delete('/:id', requireAuth, requireRole('editor'), async (req, res, next)
     );
     if (linkedEvents.length) {
       return res.status(400).json({
-        message: 'Service can not be deleted since it is being used by events.'
+        error: 'Service can not be deleted since it is being used by events.'
       });
     }
 

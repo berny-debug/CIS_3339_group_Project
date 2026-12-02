@@ -12,11 +12,11 @@ const { users } = require('../models/models');
 const org = process.env.ORG_ID;
 
 // API endpoint to handle login
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
   const { username, password } = req.body;
 
   if (typeof username !== 'string' || typeof password !== 'string') {
-    return res.status(400).json({ message: 'Invalid username or password' });
+    return res.status(400).json({ error: 'Invalid username or password' });
   }
 
   try {
@@ -27,7 +27,7 @@ router.post('/login', async (req, res) => {
       !['viewer', 'editor'].includes(user.role) ||
       !(await bcrypt.compare(password, user.password))
     ) {
-      return res.status(400).json({ message: 'Invalid username or password' });
+      return res.status(400).json({ error: 'Invalid username or password' });
     }
 
     const payload = {
@@ -40,7 +40,7 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({ token });
   } catch (err) {
-    res.status(500).send('Server error');
+    return next(err);
   }
 });
 

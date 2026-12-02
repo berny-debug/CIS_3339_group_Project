@@ -38,7 +38,7 @@ router.get('/id/:id', requireAuth, async (req, res, next) => {
   try {
     const event = await events.findOne(withOrg({ _id: req.params.id }, req));
     if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
+      return res.status(404).json({ error: 'Event not found' });
     }
     return res.json(event);
   } catch (error) {
@@ -56,7 +56,7 @@ router.get('/search', requireAuth, async (req, res, next) => {
       query.date = req.query.eventDate;
       break;
     default:
-      return res.status(400).json({ message: 'Invalid searchBy value' });
+      return res.status(400).json({ error: 'Invalid searchBy value' });
   }
 
   try {
@@ -70,7 +70,7 @@ router.get('/client/:id', requireAuth, async (req, res, next) => {
   try {
     const client = await clients.exists(withOrg({ _id: req.params.id }, req, 'orgs'));
     if (!client) {
-      return res.status(404).json({ message: 'Client not found' });
+      return res.status(404).json({ error: 'Client not found' });
     }
     return res.json(await events.find(withOrg({ attendees: req.params.id }, req)));
   } catch (error) {
@@ -82,7 +82,7 @@ router.get('/client/:id/not-registered', requireAuth, async (req, res, next) => 
   try {
     const client = await clients.exists(withOrg({ _id: req.params.id }, req, 'orgs'));
     if (!client) {
-      return res.status(404).json({ message: 'Client not found' });
+      return res.status(404).json({ error: 'Client not found' });
     }
     const records = await events.find(
       withOrg({ attendees: { $nin: [req.params.id] } }, req)
@@ -97,7 +97,7 @@ router.get('/attendees/:id', requireAuth, async (req, res, next) => {
   try {
     const event = await events.findOne(withOrg({ _id: req.params.id }, req));
     if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
+      return res.status(404).json({ error: 'Event not found' });
     }
     const attendeeIds = event.attendees.map((attendee) => attendee.toString());
     const attendees = await clients.find(
@@ -113,7 +113,7 @@ router.get('/service/:id', requireAuth, async (req, res, next) => {
   try {
     const service = await services.exists(withOrg({ _id: req.params.id }, req));
     if (!service) {
-      return res.status(404).json({ message: 'Service not found' });
+      return res.status(404).json({ error: 'Service not found' });
     }
     const records = await events
       .find(withOrg({ services: { $in: [req.params.id] } }, req))
@@ -129,7 +129,7 @@ router.post('/', requireAuth, requireRole('editor'), async (req, res, next) => {
   try {
     const eventData = pickFields(req.body, eventFields);
     if (eventData.services && !(await servicesBelongToOrg(eventData.services, req))) {
-      return res.status(404).json({ message: 'One or more services not found' });
+      return res.status(404).json({ error: 'One or more services not found' });
     }
 
     await events.create({
@@ -150,7 +150,7 @@ router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, n
       Object.prototype.hasOwnProperty.call(eventData, 'services') &&
       !(await servicesBelongToOrg(eventData.services, req))
     ) {
-      return res.status(404).json({ message: 'One or more services not found' });
+      return res.status(404).json({ error: 'One or more services not found' });
     }
 
     const event = await events.findOneAndUpdate(
@@ -159,7 +159,7 @@ router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, n
       { new: true, runValidators: true }
     );
     if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
+      return res.status(404).json({ error: 'Event not found' });
     }
     return res.status(200).send('Event updated successfully');
   } catch (error) {
@@ -171,7 +171,7 @@ router.put('/register', requireAuth, requireRole('editor'), async (req, res, nex
   try {
     const { event: eventId, client: clientId } = req.query;
     if (!mongoose.isValidObjectId(eventId) || !mongoose.isValidObjectId(clientId)) {
-      return res.status(404).json({ message: 'Client or event not found' });
+      return res.status(404).json({ error: 'Client or event not found' });
     }
 
     const [event, client] = await Promise.all([
@@ -179,7 +179,7 @@ router.put('/register', requireAuth, requireRole('editor'), async (req, res, nex
       clients.exists(withOrg({ _id: clientId }, req, 'orgs'))
     ]);
     if (!event || !client) {
-      return res.status(404).json({ message: 'Client or event not found' });
+      return res.status(404).json({ error: 'Client or event not found' });
     }
 
     const updatedEvent = await events.findOneAndUpdate(
@@ -190,7 +190,7 @@ router.put('/register', requireAuth, requireRole('editor'), async (req, res, nex
     if (!updatedEvent) {
       const eventStillExists = await events.exists(withOrg({ _id: eventId }, req));
       if (!eventStillExists) {
-        return res.status(404).json({ message: 'Client or event not found' });
+        return res.status(404).json({ error: 'Client or event not found' });
       }
       return res.status(200).json({ message: 'Already registered' });
     }
@@ -204,7 +204,7 @@ router.put('/deregister', requireAuth, requireRole('editor'), async (req, res, n
   try {
     const { event: eventId, client: clientId } = req.query;
     if (!mongoose.isValidObjectId(eventId) || !mongoose.isValidObjectId(clientId)) {
-      return res.status(404).json({ message: 'Client or event not found' });
+      return res.status(404).json({ error: 'Client or event not found' });
     }
 
     const [event, client] = await Promise.all([
@@ -212,7 +212,7 @@ router.put('/deregister', requireAuth, requireRole('editor'), async (req, res, n
       clients.exists(withOrg({ _id: clientId }, req, 'orgs'))
     ]);
     if (!event || !client) {
-      return res.status(404).json({ message: 'Client or event not found' });
+      return res.status(404).json({ error: 'Client or event not found' });
     }
 
     const updatedEvent = await events.findOneAndUpdate(
@@ -223,7 +223,7 @@ router.put('/deregister', requireAuth, requireRole('editor'), async (req, res, n
     if (!updatedEvent) {
       const eventStillExists = await events.exists(withOrg({ _id: eventId }, req));
       if (!eventStillExists) {
-        return res.status(404).json({ message: 'Client or event not found' });
+        return res.status(404).json({ error: 'Client or event not found' });
       }
       return res.status(200).json({ message: 'Not registered' });
     }
@@ -237,10 +237,10 @@ router.delete('/:id', requireAuth, requireRole('editor'), async (req, res, next)
   try {
     const event = await events.findOne(withOrg({ _id: req.params.id }, req));
     if (!event) {
-      return res.status(404).json({ message: 'Event not found' });
+      return res.status(404).json({ error: 'Event not found' });
     }
     if (event.attendees.length) {
-      return res.status(400).json({ message: "Event has attendees and can't be deleted." });
+      return res.status(400).json({ error: "Event has attendees and can't be deleted." });
     }
     await events.findOneAndDelete(withOrg({ _id: req.params.id }, req));
     return res.status(200).send('Event deleted successfully');
