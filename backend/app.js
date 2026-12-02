@@ -4,6 +4,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
+const errorHandler = require('./middleware/errorHandler');
 
 const cors = require('cors');
 // allow using a .env file
@@ -44,6 +45,16 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(morgan('dev'));
 
+// B2: Public health check showing the current database connection status.
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    db: mongoose.connection.readyState === 1
+      ? 'connected'
+      : 'disconnected'
+  });
+});
+
 // setup middle ware for routes
 app.use('/clients', require('./routes/clients'));
 app.use('/events', require('./routes/events'));
@@ -51,16 +62,16 @@ app.use('/org', require('./routes/org'));
 app.use('/services', require('./routes/services'));
 app.use('/users', require('./routes/users'));
 
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+// B2: Forward unmatched URLs to the shared handler as 404 errors.
+app.use((req, res, next) => {
+  const error = new Error('The requested resource was not found.');
+  error.statusCode = 404;
+  next(error);
 });
 
-// error handler
-app.use(function (err, req, res, next) {
-  // logs error and error code to console
-  console.error(err.message, req);
-  if (!err.statusCode) {
-    err.statusCode = 500;
-  }
-  res.status(err.statusCode).send(err.message);
+// B2: Register the shared error handler after all routes.
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });

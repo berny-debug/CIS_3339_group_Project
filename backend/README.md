@@ -61,6 +61,24 @@ event and service queries scope through `org`. CORS allows the single origin
 configured by `CORS_ORIGIN` (defaults to `http://localhost:5173` for local
 development).
 
+## Error handling and health check
+
+`GET /health` does not require a token. It returns HTTP 200 with the server status and MongoDB connection status, for example:
+
+```json
+{"status":"ok","db":"disconnected"}
+```
+
+Backend errors use the format `{"error":"message"}`. Malformed JSON returns 400, unknown URLs return 404, and unexpected errors return 500 with a generic message that does not expose the original error.
+
+With the backend running, these PowerShell commands check the health route, a 400 response, and a 404 response:
+
+```powershell
+curl.exe -i http://localhost:3000/health
+curl.exe -i -X POST http://localhost:3000/health -H "Content-Type: application/json" --data "{invalid"
+curl.exe -i http://localhost:3000/this-route-does-not-exist
+```
+
 ## Postman Documentation
 
 More details about the API endpoints can be be found at <https://documenter.getpostman.com/view/25012176/2s9Y5Zv1xz>
