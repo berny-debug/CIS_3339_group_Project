@@ -8,45 +8,112 @@ Install all dependencies.
 
     npm install
 
-### Before startup
-You need to setup a MongoDB database (can be local or remote).
+### Database configuration
 
-Make sure you have a collection named 'org' in your database that contains at least one organization with the orgid listed in your environment variable (see below).
+A MongoDB database is required. The database can be hosted locally or remotely using MongoDB Atlas.
 
-An example document inside the org collection in the DB could look like:
-```
-{
-    "_id" : ObjectId("64e0380b3cc28d087655693b"),
-    "name" : "Community Center"
-}
-```
+Create a `.env` file in the backend directory with the following variables:
 
-The database also needs to contain users with hashed passwords and their role. We provide a sample script to create hashed passwords. Please read more about hased password with bcrypt https://heynode.com/blog/2020-04/salt-and-hash-passwords-bcrypt/. There should be at least one user with the viewer role and one with the editor role.
-
-An example document inside the 'users' collection in the DB could look like:
-```
-{
-    "_id" : ObjectId("64e03e5e3cc28d0886756963"),
-    "username" : "marry",
-    "role" : "editor",
-    "password" : "$2b$10$Vt4jS2ORVImiuyhvAbS1DO8tnEUB0buUUadpFVoho6TfJXzKbRi8a",
-    "org" : ObjectId("64e0380b3cc28d087655693b")
-}
+```dotenv
+MONGO_URL=<MongoDB connection string>
+PORT=3000
+ORG_ID=64e0380b3cc28d087655693b
+JWT_SECRET=<secure random secret>
+CORS_ORIGIN=http://localhost:5173
+SEED_VIEWER_USERNAME=user
+SEED_VIEWER_PASSWORD=user
+SEED_EDITOR_USERNAME=admin
+SEED_EDITOR_PASSWORD=admin
 ```
 
-Setup a .env file with the following variables:
+Use a dedicated MongoDB database for the course project. The database user must have read and write permissions for the project database.
 
-    MONGO_URL= that is the Mongo URL connection string
-    PORT= e.g.3000
-    ORG_ID = that is the orgid
-    JWT_SECRET=this can be a randomly generated string. It is used to verify JWT tokens
-    CORS_ORIGIN=http://localhost:5173
+For MongoDB Atlas, make sure the connecting computer's IP address is authorized in the IP Access List.
+
+### Automated database initialization (D1)
+
+Manual collection setup and separate password hashing are no longer required.
+
+After installing dependencies and configuring the `.env` file, run the following command from the backend directory:
+
+```bash
+npm run db:init
+```
+
+This command executes `scripts/initDb.js`, which automatically initializes the database with the data required to use and grade the application.
+
+The initialization script creates:
+
+- One organization matching the configured ORG_ID.
+- One viewer account.
+- One editor account.
+- Three representative clients.
+- Three representative services.
+- Two representative events.
+- Three event registrations.
+
+Account passwords are hashed using bcrypt before being stored in MongoDB. Plaintext passwords are not stored in the users collection.
+
+The script validates the required environment variables before connecting to MongoDB. If configuration or initialization fails, the script reports an error and exits with a nonzero exit code.
+
+The initialization script can be executed multiple times without creating duplicate seed records. Normal initialization does not require clearing the database.
+
+### Demo accounts
+
+Both demo accounts are available after successful database initialization.
+
+| Username | Password | Role |
+|----------|----------|--------|
+| user | user | Viewer |
+| admin | admin | Editor |
+
+The viewer account provides read-only access, while the editor account can perform authorized create, update, delete, and registration operations.
+
+### Initialization verification
+
+The initialization script was tested successfully using MongoDB Atlas.
+
+The following record counts were produced:
+
+| Collection | First run | Second run |
+|------------|-----------|------------|
+| Organizations | 1 | 1 |
+| Users | 2 | 2 |
+| Clients | 3 | 3 |
+| Services | 3 | 3 |
+| Events | 2 | 2 |
+
+Running `npm run db:init` a second time produced identical record counts, confirming duplicate prevention for the tested seed records.
+
+Additional testing confirmed:
+
+- Missing environment variables are detected.
+- Invalid configuration returns exit code 1.
+- The backend successfully connects to MongoDB.
+- The viewer account successfully logs in with HTTP 200.
+- The editor account successfully logs in with HTTP 200.
+- All three sample clients appear in the frontend.
+- All three sample services appear in the frontend.
+- Both sample events appear on the dashboard.
+- Event attendance displays three total registrations.
+
+### Security notes
+
+Use dedicated course-project credentials and restrict database permissions to the project database.
+
+Do not reuse personal or production credentials.
+
+Share the working environment configuration through the approved course submission method.
+
+Rotate or disable course-project credentials after grading is complete.
 
 ### Compiles and hot-reloads for development
 
-To start up the backend for devlopment run:
+To start up the backend for development run:
 
     npm start
+
+The backend runs on port 3000 by default when configured as shown above.
 
 ## Authentication and organization access
 
@@ -69,6 +136,12 @@ development).
 {"status":"ok","db":"disconnected"}
 ```
 
+When the database is successfully connected, the response is:
+
+```json
+{"status":"ok","db":"connected"}
+```
+
 Backend errors use the format `{"error":"message"}`. Malformed JSON returns 400, unknown URLs return 404, and unexpected errors return 500 with a generic message that does not expose the original error.
 
 With the backend running, these PowerShell commands check the health route, a 400 response, and a 404 response:
@@ -81,4 +154,4 @@ curl.exe -i http://localhost:3000/this-route-does-not-exist
 
 ## Postman Documentation
 
-More details about the API endpoints can be be found at <https://documenter.getpostman.com/view/25012176/2s9Y5Zv1xz>
+More details about the API endpoints can be found at <https://documenter.getpostman.com/view/25012176/2s9Y5Zv1xz>
