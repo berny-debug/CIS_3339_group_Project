@@ -51,7 +51,7 @@ The build creates a `dist` directory containing the production-ready frontend fi
 npx vite preview
 ```
 
-Open the local URL displayed in the terminal (usually `http://localhost:4173`). This is for local testing, not production hosting.
+Open the local URL displayed in the terminal (usually `http://localhost:5173`). This is for local testing, not production hosting.
 
 ### Deploy the Frontend
 
