@@ -48,7 +48,7 @@ The build creates a `dist` directory containing the production-ready frontend fi
 ### Preview the Production Build
 
 ```bash
-npx vite preview
+npx vite preview --port 5173
 ```
 
 Open the local URL displayed in the terminal (usually `http://localhost:5173`). This is for local testing, not production hosting.
